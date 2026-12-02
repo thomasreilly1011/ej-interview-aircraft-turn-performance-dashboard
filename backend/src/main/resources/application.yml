@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: ej-interview-aircraft-turn-performance-backend
+
+turn-performance:
+  events:
+    location: file:../data/turn-events.json
+  sla:
+    airports:
+      - airport-code: LGW
+        target-turn-minutes: 40
+      - airport-code: LTN
+        target-turn-minutes: 35
+      - airport-code: MAN
+        target-turn-minutes: 42
+      - airport-code: BRS
+        target-turn-minutes: 38
+      - airport-code: AMS
+        target-turn-minutes: 45
+  cors:
+    allowed-origins:
+      - http://localhost:5173
