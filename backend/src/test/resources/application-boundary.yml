@@ -1,0 +1,3 @@
+turn-performance:
+  events:
+    location: classpath:fixtures/boundary-turn-events.json
