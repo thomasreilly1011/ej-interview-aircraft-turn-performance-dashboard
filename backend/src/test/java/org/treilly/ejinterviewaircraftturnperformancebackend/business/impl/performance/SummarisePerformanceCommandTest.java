@@ -1,4 +1,4 @@
-package org.treilly.ejinterviewaircraftturnperformancebackend.business.impl;
+package org.treilly.ejinterviewaircraftturnperformancebackend.business.impl.performance;
 
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

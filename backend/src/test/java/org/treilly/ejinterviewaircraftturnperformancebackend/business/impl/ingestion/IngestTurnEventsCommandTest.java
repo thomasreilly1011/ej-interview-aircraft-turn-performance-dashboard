@@ -1,4 +1,4 @@
-package org.treilly.ejinterviewaircraftturnperformancebackend.business.impl;
+package org.treilly.ejinterviewaircraftturnperformancebackend.business.impl.ingestion;
 
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -8,10 +8,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.treilly.ejinterviewaircraftturnperformancebackend.dal.api.TurnEventRepository;
 import org.treilly.ejinterviewaircraftturnperformancebackend.dal.entity.TurnEventEntity;
 import org.treilly.ejinterviewaircraftturnperformancebackend.mapper.api.TurnEventEntityMapper;
 import org.treilly.ejinterviewaircraftturnperformancebackend.model.service.TurnEvent;
+import org.treilly.ejinterviewaircraftturnperformancebackend.service.api.TurnEventService;
 import org.treilly.ejinterviewaircraftturnperformancebackend.service.api.TurnEventSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,36 +41,43 @@ class IngestTurnEventsCommandTest {
     private TurnEventEntityMapper turnEventEntityMapper;
 
     @Mock
-    private TurnEventRepository turnEventRepository;
+    private TurnEventService turnEventService;
+
+    @Mock
+    private ProjectTurnsCommand projectTurnsCommand;
 
     @InjectMocks
     private IngestTurnEventsCommand command;
 
     @Test
-    @DisplayName("execute stores each fetched event once, discarding repeats of an eventId, and returns the stored count")
-    void ingestsDistinctEvents() {
+    @DisplayName("execute saves each fetched event once, discarding repeats of an eventId, then projects turns from the saved rows")
+    void ingestsDistinctEventsAndProjects() {
         when(turnEventSource.fetchEvents()).thenReturn(List.of(ARRIVAL, DEPARTURE, ARRIVAL));
         when(turnEventEntityMapper.toEntities(List.of(ARRIVAL, DEPARTURE))).thenReturn(ROWS);
+        when(projectTurnsCommand.execute(ROWS)).thenReturn(1);
 
         assertThat(command.execute(null)).isEqualTo(2);
 
         verify(turnEventSource).fetchEvents();
         verify(turnEventEntityMapper).toEntities(List.of(ARRIVAL, DEPARTURE));
-        verify(turnEventRepository).saveAll(ROWS);
-        verifyNoMoreInteractions(turnEventSource, turnEventEntityMapper, turnEventRepository);
+        verify(turnEventService).saveAll(ROWS);
+        verify(projectTurnsCommand).execute(ROWS);
+        verifyNoMoreInteractions(turnEventSource, turnEventEntityMapper, turnEventService, projectTurnsCommand);
     }
 
     @Test
-    @DisplayName("execute stores nothing and returns zero when the source has no events")
+    @DisplayName("execute saves and projects nothing when the source has no events")
     void ingestsNothing() {
         when(turnEventSource.fetchEvents()).thenReturn(List.of());
         when(turnEventEntityMapper.toEntities(List.of())).thenReturn(List.of());
+        when(projectTurnsCommand.execute(List.of())).thenReturn(0);
 
         assertThat(command.execute(null)).isZero();
 
         verify(turnEventSource).fetchEvents();
         verify(turnEventEntityMapper).toEntities(List.of());
-        verify(turnEventRepository).saveAll(List.of());
-        verifyNoMoreInteractions(turnEventSource, turnEventEntityMapper, turnEventRepository);
+        verify(turnEventService).saveAll(List.of());
+        verify(projectTurnsCommand).execute(List.of());
+        verifyNoMoreInteractions(turnEventSource, turnEventEntityMapper, turnEventService, projectTurnsCommand);
     }
 }

@@ -1,4 +1,4 @@
-package org.treilly.ejinterviewaircraftturnperformancebackend.business.impl;
+package org.treilly.ejinterviewaircraftturnperformancebackend.business.impl.performance;
 
 import java.util.List;
 import java.util.Map;
@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.treilly.ejinterviewaircraftturnperformancebackend.business.Command;
+import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.AirportDateRangeParam;
 import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.AirportPerformance;
 import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.DateRangeParam;
 import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.EvaluatedTurn;
@@ -23,9 +24,13 @@ public class GetNetworkPerformanceCommand implements Command<DateRangeParam, Net
 
     @Override
     public NetworkPerformanceResponse execute(final DateRangeParam dateRange) {
-        final List<EvaluatedTurn> evaluatedTurns = findEvaluatedTurnsCommand.execute(dateRange);
+        final List<EvaluatedTurn> evaluatedTurns = findEvaluatedTurnsAcrossNetwork(dateRange);
         final List<AirportPerformance> airportPerformances = summariseEachAirport(evaluatedTurns);
         return performanceResponseMapper.toNetworkResponse(dateRange, airportPerformances);
+    }
+
+    private List<EvaluatedTurn> findEvaluatedTurnsAcrossNetwork(final DateRangeParam dateRange) {
+        return findEvaluatedTurnsCommand.execute(AirportDateRangeParam.builder().dateRange(dateRange).build());
     }
 
     private List<AirportPerformance> summariseEachAirport(final List<EvaluatedTurn> evaluatedTurns) {

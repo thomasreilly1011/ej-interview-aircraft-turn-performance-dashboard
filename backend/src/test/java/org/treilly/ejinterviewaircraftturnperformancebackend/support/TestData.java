@@ -8,7 +8,9 @@ import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.Evalua
 import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.Turn;
 import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.TurnOperation;
 import org.treilly.ejinterviewaircraftturnperformancebackend.dal.entity.AirportSlaEntity;
+import org.treilly.ejinterviewaircraftturnperformancebackend.dal.entity.TurnEntity;
 import org.treilly.ejinterviewaircraftturnperformancebackend.dal.entity.TurnEventEntity;
+import org.treilly.ejinterviewaircraftturnperformancebackend.dal.entity.TurnStatus;
 import org.treilly.ejinterviewaircraftturnperformancebackend.model.service.EventState;
 import org.treilly.ejinterviewaircraftturnperformancebackend.model.service.EventType;
 import org.treilly.ejinterviewaircraftturnperformancebackend.model.service.TurnEvent;
@@ -85,6 +87,46 @@ public final class TestData {
                 .totalTurnMinutes(totalTurnMinutes)
                 .slaTargetMinutes(40)
                 .metSla(metSla)
+                .build();
+    }
+
+    public static TurnEntity turnRow(final String airportCode, final String flightNumber, final String arrival,
+                                     final TurnStatus status) {
+        return TurnEntity.builder()
+                .airportCode(airportCode)
+                .flightNumber(flightNumber)
+                .arrivalDateTime(dateTime(arrival))
+                .status(status)
+                .operations(List.of())
+                .build();
+    }
+
+    public static List<TurnEventEntity> fullTurnRows(final String airportCode, final String flightNumber, final String date) {
+        final String id = airportCode + flightNumber + date + "-";
+        return List.of(
+                row(id + 1, airportCode, flightNumber, EventType.AIRCRAFT_ARRIVAL, EventState.COMPLETED, date + "T06:00:00"),
+                row(id + 2, airportCode, flightNumber, EventType.AIRCRAFT_UNLOADING, EventState.STARTED, date + "T06:02:00"),
+                row(id + 3, airportCode, flightNumber, EventType.AIRCRAFT_UNLOADING, EventState.COMPLETED, date + "T06:10:00"),
+                row(id + 4, airportCode, flightNumber, EventType.AIRCRAFT_CLEANING, EventState.STARTED, date + "T06:11:00"),
+                row(id + 5, airportCode, flightNumber, EventType.AIRCRAFT_CLEANING, EventState.COMPLETED, date + "T06:18:00"),
+                row(id + 6, airportCode, flightNumber, EventType.AIRCRAFT_LOADING, EventState.STARTED, date + "T06:19:00"),
+                row(id + 7, airportCode, flightNumber, EventType.AIRCRAFT_LOADING, EventState.COMPLETED, date + "T06:30:00"),
+                row(id + 8, airportCode, flightNumber, EventType.DEPARTURE_PREPARATION, EventState.STARTED, date + "T06:31:00"),
+                row(id + 9, airportCode, flightNumber, EventType.DEPARTURE_PREPARATION, EventState.COMPLETED, date + "T06:38:00"),
+                row(id + 10, airportCode, flightNumber, EventType.AIRCRAFT_DEPARTURE, EventState.COMPLETED, date + "T06:40:00"));
+    }
+
+    public static Turn fullTurn(final String airportCode, final String flightNumber, final String date) {
+        return Turn.builder()
+                .airportCode(airportCode)
+                .flightNumber(flightNumber)
+                .arrivalDateTime(dateTime(date + "T06:00:00"))
+                .departureDateTime(dateTime(date + "T06:40:00"))
+                .operations(List.of(
+                        operation(EventType.AIRCRAFT_UNLOADING, date + "T06:02:00", date + "T06:10:00", 8.0),
+                        operation(EventType.AIRCRAFT_CLEANING, date + "T06:11:00", date + "T06:18:00", 7.0),
+                        operation(EventType.AIRCRAFT_LOADING, date + "T06:19:00", date + "T06:30:00", 11.0),
+                        operation(EventType.DEPARTURE_PREPARATION, date + "T06:31:00", date + "T06:38:00", 7.0)))
                 .build();
     }
 }

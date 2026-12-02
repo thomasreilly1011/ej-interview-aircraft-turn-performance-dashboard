@@ -1,4 +1,4 @@
-package org.treilly.ejinterviewaircraftturnperformancebackend.business.impl;
+package org.treilly.ejinterviewaircraftturnperformancebackend.business.impl.performance;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,10 +14,10 @@ import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.Airpor
 import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.DateRangeParam;
 import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.EvaluatedTurn;
 import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.PerformanceSummary;
-import org.treilly.ejinterviewaircraftturnperformancebackend.dal.api.AirportSlaRepository;
 import org.treilly.ejinterviewaircraftturnperformancebackend.exception.AirportNotFoundException;
 import org.treilly.ejinterviewaircraftturnperformancebackend.mapper.api.PerformanceResponseMapper;
 import org.treilly.ejinterviewaircraftturnperformancebackend.model.response.AirportPerformanceResponse;
+import org.treilly.ejinterviewaircraftturnperformancebackend.service.api.AirportSlaService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -35,7 +35,7 @@ class GetAirportPerformanceCommandTest {
     private static final DateRangeParam RANGE = range("2026-08-03", "2026-08-09");
 
     @Mock
-    private AirportSlaRepository airportSlaRepository;
+    private AirportSlaService airportSlaService;
 
     @Mock
     private FindEvaluatedTurnsCommand findEvaluatedTurnsCommand;
@@ -50,38 +50,37 @@ class GetAirportPerformanceCommandTest {
     private GetAirportPerformanceCommand command;
 
     @Test
-    @DisplayName("execute summarises only the requested airport's turns and maps them to the airport response")
+    @DisplayName("execute finds the known airport's evaluated turns, summarises them and maps them to the airport response")
     void summarisesRequestedAirport() {
         final EvaluatedTurn lgwTurn = evaluatedTurn("LGW", "2026-08-03T06:00:00", 35.0, true);
-        final EvaluatedTurn amsTurn = evaluatedTurn("AMS", "2026-08-03T07:00:00", 50.0, false);
         final PerformanceSummary summary = PerformanceSummary.builder().build();
         final AirportPerformance performance = AirportPerformance.builder().airportCode("LGW").summary(summary).turns(List.of(lgwTurn)).build();
         final AirportPerformanceResponse response = AirportPerformanceResponse.builder().build();
-        when(airportSlaRepository.findByAirportCode("LGW")).thenReturn(Optional.of(sla("LGW", 40)));
-        when(findEvaluatedTurnsCommand.execute(RANGE)).thenReturn(List.of(lgwTurn, amsTurn));
+        when(airportSlaService.findByAirportCode("LGW")).thenReturn(Optional.of(sla("LGW", 40)));
+        when(findEvaluatedTurnsCommand.execute(param("LGW"))).thenReturn(List.of(lgwTurn));
         when(summarisePerformanceCommand.execute(List.of(lgwTurn))).thenReturn(summary);
         when(performanceResponseMapper.toAirportResponse(RANGE, performance)).thenReturn(response);
 
         assertThat(command.execute(param("LGW"))).isSameAs(response);
 
-        verify(airportSlaRepository).findByAirportCode("LGW");
-        verify(findEvaluatedTurnsCommand).execute(RANGE);
+        verify(airportSlaService).findByAirportCode("LGW");
+        verify(findEvaluatedTurnsCommand).execute(param("LGW"));
         verify(summarisePerformanceCommand).execute(List.of(lgwTurn));
         verify(performanceResponseMapper).toAirportResponse(RANGE, performance);
-        verifyNoMoreInteractions(airportSlaRepository, findEvaluatedTurnsCommand, summarisePerformanceCommand, performanceResponseMapper);
+        verifyNoMoreInteractions(airportSlaService, findEvaluatedTurnsCommand, summarisePerformanceCommand, performanceResponseMapper);
     }
 
     @Test
     @DisplayName("execute throws AirportNotFoundException before finding turns when the airport has no SLA")
     void rejectsUnknownAirport() {
-        when(airportSlaRepository.findByAirportCode("XXX")).thenReturn(Optional.empty());
+        when(airportSlaService.findByAirportCode("XXX")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> command.execute(param("XXX")))
                 .isInstanceOf(AirportNotFoundException.class)
                 .hasMessageContaining("'XXX'");
 
-        verify(airportSlaRepository).findByAirportCode("XXX");
-        verifyNoMoreInteractions(airportSlaRepository, findEvaluatedTurnsCommand, summarisePerformanceCommand, performanceResponseMapper);
+        verify(airportSlaService).findByAirportCode("XXX");
+        verifyNoMoreInteractions(airportSlaService, findEvaluatedTurnsCommand, summarisePerformanceCommand, performanceResponseMapper);
     }
 
     private AirportDateRangeParam param(final String airportCode) {

@@ -1,4 +1,4 @@
-package org.treilly.ejinterviewaircraftturnperformancebackend.business.impl;
+package org.treilly.ejinterviewaircraftturnperformancebackend.business.impl.performance;
 
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -8,6 +8,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.AirportDateRangeParam;
 import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.AirportPerformance;
 import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.DateRangeParam;
 import org.treilly.ejinterviewaircraftturnperformancebackend.business.api.EvaluatedTurn;
@@ -54,14 +55,14 @@ class GetNetworkPerformanceCommandTest {
                 AirportPerformance.builder().airportCode("AMS").summary(amsSummary).turns(List.of(amsTurn)).build(),
                 AirportPerformance.builder().airportCode("LGW").summary(lgwSummary).turns(List.of(lgwTurn)).build());
         final NetworkPerformanceResponse response = NetworkPerformanceResponse.builder().build();
-        when(findEvaluatedTurnsCommand.execute(RANGE)).thenReturn(List.of(lgwTurn, amsTurn));
+        when(findEvaluatedTurnsCommand.execute(network(RANGE))).thenReturn(List.of(lgwTurn, amsTurn));
         when(summarisePerformanceCommand.execute(List.of(amsTurn))).thenReturn(amsSummary);
         when(summarisePerformanceCommand.execute(List.of(lgwTurn))).thenReturn(lgwSummary);
         when(performanceResponseMapper.toNetworkResponse(RANGE, airportPerformances)).thenReturn(response);
 
         assertThat(command.execute(RANGE)).isSameAs(response);
 
-        verify(findEvaluatedTurnsCommand).execute(RANGE);
+        verify(findEvaluatedTurnsCommand).execute(network(RANGE));
         verify(summarisePerformanceCommand).execute(List.of(amsTurn));
         verify(summarisePerformanceCommand).execute(List.of(lgwTurn));
         verify(performanceResponseMapper).toNetworkResponse(RANGE, airportPerformances);
@@ -72,12 +73,12 @@ class GetNetworkPerformanceCommandTest {
     @DisplayName("execute maps an empty airport list when no turns fall in the range")
     void mapsEmptyNetwork() {
         final NetworkPerformanceResponse response = NetworkPerformanceResponse.builder().airports(List.of()).build();
-        when(findEvaluatedTurnsCommand.execute(RANGE)).thenReturn(List.of());
+        when(findEvaluatedTurnsCommand.execute(network(RANGE))).thenReturn(List.of());
         when(performanceResponseMapper.toNetworkResponse(RANGE, List.of())).thenReturn(response);
 
         assertThat(command.execute(RANGE)).isSameAs(response);
 
-        verify(findEvaluatedTurnsCommand).execute(RANGE);
+        verify(findEvaluatedTurnsCommand).execute(network(RANGE));
         verify(performanceResponseMapper).toNetworkResponse(RANGE, List.of());
         verifyNoMoreInteractions(findEvaluatedTurnsCommand, summarisePerformanceCommand, performanceResponseMapper);
     }
@@ -86,12 +87,16 @@ class GetNetworkPerformanceCommandTest {
     @DisplayName("execute propagates an invalid date range without summarising or mapping")
     void propagatesInvalidRange() {
         final DateRangeParam reversed = range("2026-08-09", "2026-08-03");
-        when(findEvaluatedTurnsCommand.execute(reversed)).thenThrow(new InvalidDateRangeException(reversed.getFrom(), reversed.getTo()));
+        when(findEvaluatedTurnsCommand.execute(network(reversed))).thenThrow(new InvalidDateRangeException(reversed.getFrom(), reversed.getTo()));
 
         assertThatThrownBy(() -> command.execute(reversed)).isInstanceOf(InvalidDateRangeException.class);
 
-        verify(findEvaluatedTurnsCommand).execute(reversed);
+        verify(findEvaluatedTurnsCommand).execute(network(reversed));
         verifyNoMoreInteractions(findEvaluatedTurnsCommand, summarisePerformanceCommand, performanceResponseMapper);
+    }
+
+    private AirportDateRangeParam network(final DateRangeParam dateRange) {
+        return AirportDateRangeParam.builder().dateRange(dateRange).build();
     }
 
     private PerformanceSummary summaryOf(final int turnCount) {
