@@ -20,3 +20,8 @@ turn-performance:
   cors:
     allowed-origins:
       - http://localhost:5173
+  # Each ingested batch rebuilds the turns of every flight it touches, loading that flight's events from
+  # (earliest batch event - lookback) to (latest batch event + lookahead). Both must be at least the longest possible turn.
+  projection:
+    lookback: 24h
+    lookahead: 24h

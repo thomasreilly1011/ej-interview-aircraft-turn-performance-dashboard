@@ -1,10 +1,11 @@
-package org.treilly.ejinterviewaircraftturnperformancebackend.dal.api;
+package org.treilly.ejinterviewaircraftturnperformancebackend.dal.impl;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
+import org.treilly.ejinterviewaircraftturnperformancebackend.dal.api.AirportSlaRepository;
 import org.treilly.ejinterviewaircraftturnperformancebackend.dal.entity.AirportSlaEntity;
 
 @Repository

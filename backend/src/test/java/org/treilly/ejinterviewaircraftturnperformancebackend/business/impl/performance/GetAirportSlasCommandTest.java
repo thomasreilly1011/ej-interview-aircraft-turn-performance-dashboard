@@ -1,4 +1,4 @@
-package org.treilly.ejinterviewaircraftturnperformancebackend.business.impl;
+package org.treilly.ejinterviewaircraftturnperformancebackend.business.impl.performance;
 
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -11,7 +11,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.treilly.ejinterviewaircraftturnperformancebackend.mapper.api.AirportSlaResponseMapper;
 import org.treilly.ejinterviewaircraftturnperformancebackend.model.response.AirportSlaResponse;
 import org.treilly.ejinterviewaircraftturnperformancebackend.dal.entity.AirportSlaEntity;
-import org.treilly.ejinterviewaircraftturnperformancebackend.dal.api.AirportSlaRepository;
+import org.treilly.ejinterviewaircraftturnperformancebackend.service.api.AirportSlaService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
@@ -24,7 +24,7 @@ import static org.treilly.ejinterviewaircraftturnperformancebackend.support.Test
 class GetAirportSlasCommandTest {
 
     @Mock
-    private AirportSlaRepository airportSlaRepository;
+    private AirportSlaService airportSlaService;
 
     @Mock
     private AirportSlaResponseMapper airportSlaResponseMapper;
@@ -33,17 +33,17 @@ class GetAirportSlasCommandTest {
     private GetAirportSlasCommand command;
 
     @Test
-    @DisplayName("execute returns every SLA in the repository mapped to responses")
+    @DisplayName("execute returns every SLA held by the SLA service mapped to responses")
     void returnsMappedSlas() {
         final List<AirportSlaEntity> slas = List.of(sla("LGW", 40), sla("LTN", 35));
         final List<AirportSlaResponse> responses = List.of(AirportSlaResponse.builder().airportCode("LGW").targetTurnMinutes(40).build());
-        when(airportSlaRepository.findAll()).thenReturn(slas);
+        when(airportSlaService.findAll()).thenReturn(slas);
         when(airportSlaResponseMapper.toResponses(slas)).thenReturn(responses);
 
         assertThat(command.execute(null)).isSameAs(responses);
 
-        verify(airportSlaRepository).findAll();
+        verify(airportSlaService).findAll();
         verify(airportSlaResponseMapper).toResponses(slas);
-        verifyNoMoreInteractions(airportSlaRepository, airportSlaResponseMapper);
+        verifyNoMoreInteractions(airportSlaService, airportSlaResponseMapper);
     }
 }
